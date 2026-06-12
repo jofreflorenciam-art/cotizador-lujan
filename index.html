@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cotizador — Expreso Luján</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#e8e8e8;font-size:13px;color:#222}
+input,select,textarea{font-family:Arial,sans-serif;font-size:12px;padding:6px 9px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#222;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #cc000033;border-color:#cc0000}
+textarea{resize:vertical;line-height:1.6}
+select:disabled{background:#f5f5f5;color:#999}
+button{font-family:Arial,sans-serif;cursor:pointer;transition:opacity .15s}
+button:hover{opacity:.85}
+.rt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.rt th{background:#1a1a1a;color:#fff;padding:6px 10px;text-align:left;font-weight:bold;font-size:11px}
+.rt td{padding:5px 10px;border-bottom:1px solid #f0f0f0;vertical-align:top}
+.rt tr:nth-child(even) td{background:#f9f9f9}
+.rv{text-align:right;font-family:"Courier New",monospace;font-weight:bold;font-size:12px;white-space:nowrap}
+.rm{font-size:10px;color:#888;text-align:right;white-space:nowrap}
+.tk td{background:#efefef;font-style:italic;color:#555}
+.tab-bar{display:flex;gap:2px;background:#ddd;padding:4px;border-radius:6px 6px 0 0;border-bottom:1px solid #ccc}
+.tab-btn{padding:7px 18px;border:none;background:none;border-radius:4px;cursor:pointer;font-size:13px;font-family:Arial,sans-serif;color:#555;transition:all .15s}
+.tab-btn.active{background:#fff;color:#cc0000;font-weight:bold;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.stat-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:14px 18px;text-align:center}
+.stat-num{font-size:28px;font-weight:bold;color:#cc0000;line-height:1.1}
+.stat-lbl{font-size:11px;color:#888;margin-top:3px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:bold}
+.badge-enviada{background:#e8f4fd;color:#1a6fa3}
+.badge-aceptada{background:#e8f5e9;color:#2e7d32}
+.badge-rechazada{background:#fde8e8;color:#c62828}
+.badge-negociacion{background:#fff8e1;color:#f57f17}
+#previewModal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);z-index:9999;overflow-y:auto}
+.previewBar{position:sticky;top:0;background:#1a1a1a;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.previewPaper{background:#fff;max-width:800px;margin:20px auto 40px;padding:15mm 18mm;box-shadow:0 8px 50px rgba(0,0,0,.5);border-radius:2px;font-family:Arial,sans-serif;font-size:11px;line-height:1.5}
+@media print{
+  .np{display:none!important}
+  #previewModal{display:none!important}
+  .po{display:block!important}
+  body{background:#fff!important;-webkit-print-color-adjust:exact;color-adjust:exact}
+  @page{margin:12mm}
+  .sc{break-inside:avoid;margin-bottom:14px}
+  .rt th{background:#cc0000!important;-webkit-print-color-adjust:exact}
+  .rt tr:nth-child(even) td{background:#f9f9f9!important;-webkit-print-color-adjust:exact}
+  .tcond{page-break-inside:avoid}
+}
+.po{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="printTarget" class="po"></div>
+<script>
+/* ── LOGO ── */
+const LOGO="data:image/png;base64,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";
+
+/* ── CONFIG — pegá la URL del Apps Script después del setup ── */
+const CONFIG={
+  SHEETS_API: localStorage.getItem('sheets_api_override') || ""
+  // También podés hardcodearla aquí después de configurar el Apps Script:
+  // SHEETS_API: "https://script.google.com/macros/s/XXXXXXXXX/exec"
+};
+
+/* ── SALESPEOPLE ── */
+const SALESPEOPLE=[
+  {name:"David Callo",       title:"Ejecutivo Comercial",email:"davidc@expresolujan.com",    phone:"261 553 6963"},
+  {name:"Omar Prospero",     title:"Ejecutivo Comercial",email:"omarp@expresolujan.com",     phone:"261 685 7326"},
+  {name:"Guillermo Reynoso", title:"Ejecutivo Comercial",email:"guillermor@expresolujan.com",phone:"261 507 4528"}
+];
+
+/* ── UTILS ── */
+const CC={"Mendoza":"MDZ","Buenos Aires":"BUE","Rosario":"ROS","Córdoba":"CBA"};
+const CITIES=["Mendoza","Buenos Aires","Rosario","Córdoba"];
+const fmt=n=>n==null?"—":new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",minimumFractionDigits:0,maximumFractionDigits:0}).format(n);
+const fmtU=n=>n==null?"—":new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const todayStr=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;};
+const newQN=()=>`EL-${new Date().getFullYear()}-${1000+Math.floor(Math.random()*9000)}`;
+
+/* ── FADEEAC FACTOR ── */
+let FACTOR=parseFloat(localStorage.getItem("tariff_factor")||"1");
+let FACTOR_FECHA=localStorage.getItem("tariff_factor_fecha")||"";
+const applyF=v=>v*FACTOR;
+
+/* ── TARIFF DATA (Marzo 2026 — base) ── */
+const T={
+  s1:{"MDZ-BUE":[{la:"1 kg a 1 tn",max:1,min:15226.95,r:190336.90},{la:"1 tn a 10 tn",max:10,r:127288.15},{la:"10 tn a 23 tn",max:23,r:116103.37},{la:"Camión completo",tk:true,flat:2705841.44}],"MDZ-ROS":[{la:"1 kg a 1 tn",max:1,min:13291.17,r:166139.58},{la:"1 tn a 10 tn",max:10,r:105452.51},{la:"10 tn a 23 tn",max:23,r:96301.32},{la:"Camión completo",tk:true,flat:2475786.63}]},
+  s2:{"MDZ-BUE":{30:[{la:"1 kg a 1 tn",max:1,min:35139.57,r:439244.61},{la:"1 tn a 10 tn",max:10,r:203090.48}],60:[{la:"1 kg a 1 tn",max:1,min:36422.35,r:455279.32},{la:"1 tn a 10 tn",max:10,r:209928.81}],120:[{la:"1 kg a 1 tn",max:1,min:37445.20,r:468064.99},{la:"1 tn a 10 tn",max:10,r:215777.17}]},"MDZ-ROS":{30:[{la:"1 kg a 1 tn",max:1,min:25100.49,r:313756.06},{la:"1 tn a 10 tn",max:10,r:248103.49}],60:[{la:"1 kg a 1 tn",max:1,min:28267.67,r:353345.91},{la:"1 tn a 10 tn",max:10,r:286304.46}],120:[{la:"1 kg a 1 tn",max:1,min:35023.01,r:437787.69},{la:"1 tn a 10 tn",max:10,r:367775.73}]},"MDZ-CBA":{30:[{la:"1 kg a 1 tn",max:1,min:34862.62,r:435782.75},{la:"1 tn a 10 tn",max:10,r:295155.02}]}},
+  s3:{"MDZ-BUE":[{la:"10 tn a 23 tn",max:23,r:109620.17,ad:237529.38},{la:"Camión completo",tk:true,flat:2524311.80}],"MDZ-ROS":[{la:"10 tn a 23 tn",max:23,r:90686.66,ad:237529.38},{la:"Camión completo",tk:true,flat:2318576.27}],"MDZ-CBA":[{la:"10 tn a 23 tn",max:23,r:83960.29,ad:237529.38},{la:"Camión completo",tk:true,flat:2147657.52}]},
+  s5:{"MDZ-MDZ":[{la:"1 tn a 10 tn",max:10,r:53229.21},{la:"10 tn a 23 tn",max:23,r:27806.63},{la:"Camión completo",tk:true,flat:405871.28}],"MDZ-BUE":[{la:"1 tn a 10 tn",max:10,r:121802.25},{la:"10 tn a 23 tn",max:23,r:110617.46},{la:"Camión completo",tk:true,flat:2552235.98}],"MDZ-ROS":[{la:"1 tn a 10 tn",max:10,r:99966.60},{la:"10 tn a 23 tn",max:23,r:90815.41},{la:"Camión completo",tk:true,flat:2322181.16}],"MDZ-CBA":[{la:"1 tn a 10 tn",max:10,r:92824.82},{la:"10 tn a 23 tn",max:23,r:84396.09},{la:"Camión completo",tk:true,flat:2159860.06}]},
+  s6:{"MDZ-BUE":[{la:"10 tn a 23 tn",max:23,r:104134.26,ad:237529.38},{la:"Camión completo",tk:true,flat:2370706.34}],"MDZ-ROS":[{la:"10 tn a 23 tn",max:23,r:85200.75,ad:237529.38},{la:"Camión completo",tk:true,flat:2164970.81}],"MDZ-CBA":[{la:"10 tn a 23 tn",max:23,r:78474.38,ad:237529.38},{la:"Camión completo",tk:true,flat:1994052.06}]},
+  s11:{MDZ:{30:[{la:"1 kg a 1 tn",max:1,min:17393.58,r:217419.73},{la:"1 tn a 10 tn",max:10,r:53229.21}]},BUE:{30:[{la:"1 kg a 1 tn",max:1,min:24860.70,r:310758.77},{la:"1 tn a 10 tn",max:10,r:75802.33}],60:[{la:"1 kg a 1 tn",max:1,min:26143.48,r:326793.48},{la:"1 tn a 10 tn",max:10,r:82640.66}],120:[{la:"1 kg a 1 tn",max:1,min:27166.33,r:339579.15},{la:"1 tn a 10 tn",max:10,r:88489.02}]},ROS:{30:[{la:"1 kg a 1 tn",max:1,min:15789.35,r:197366.84},{la:"1 tn a 10 tn",max:10,r:142650.98}],60:[{la:"1 kg a 1 tn",max:1,min:18956.54,r:236956.69},{la:"1 tn a 10 tn",max:10,r:180851.95}],120:[{la:"1 kg a 1 tn",max:1,min:25711.88,r:321398.46},{la:"1 tn a 10 tn",max:10,r:262323.22}]},CBA:{30:[{la:"1 kg a 1 tn",max:1,min:26667.25,r:333340.62},{la:"1 tn a 10 tn",max:10,r:196844.29}]}},
+  s17:{MDZ:[{la:"1 kg a 1 tn",max:1,min:4443.63,r:55545.43},{la:"1 tn a 10 tn",max:10,r:5485.91}],BUE:[{la:"1 kg a 1 tn",max:1,min:5466.74,r:68334.26},{la:"1 tn a 10 tn",max:10,r:6483.20}],ROS:[{la:"1 kg a 1 tn",max:1,min:4429.20,r:55365.01},{la:"1 tn a 10 tn",max:10,r:5614.66}],CBA:[{la:"1 kg a 1 tn",max:1,min:4931.07,r:61638.36},{la:"1 tn a 10 tn",max:10,r:5921.71}]},
+  s32:11681.88,
+  s85:{MDZ:13032.21,BUE:21224.87,ROS:18926.36,CBA:17672.96},
+  pick:{MDZ:444.36,BUE:546.67,ROS:442.92,CBA:493.11},
+  bald:{56:{MDZ:7819.33,BUE:12734.92,ROS:11355.82,CBA:10603.78},28:{MDZ:4561.27,BUE:7428.70,ROS:6624.23,CBA:6185.54},18:{MDZ:3475.26,BUE:5659.96,ROS:5047.03,CBA:4712.79}},
+  s93:{MDZ:5485.91,BUE:6483.20,ROS:5614.66,CBA:5921.71}
+};
+
+/* ── SERVICES ── */
+const SVCS=[
+  {k:"s1", c:1,   n:"Transferencia entre CDs",               fn:"Transferencia de CD Origen a CD Destino",          inc:"out origen + l.distancia + in destino",                      typ:"route",dests:["Buenos Aires","Rosario"]},
+  {k:"s2", c:2,   n:"Cross Docking con distribución local",   fn:"Cross Docking desde Dto. Expreso Luján",            inc:"out origen + l.dist + in dest + out dest + dist.local",      typ:"route",dests:["Buenos Aires","Rosario","Córdoba"]},
+  {k:"s3", c:3,   n:"Entrega directa desde depósito (≥10tn)",fn:"Entregas Directas desde Dto. a Cliente",             inc:"out origen + l.distancia + adicional x domicilio",           typ:"route",dests:["Buenos Aires","Rosario","Córdoba"]},
+  {k:"s5", c:5,   n:"Abastecimiento bodega a depósito",       fn:"Abastecimiento de Bodega a Dto. Expreso Luján",     inc:"l.distancia + in destino",                                  typ:"route",dests:["Mendoza","Buenos Aires","Rosario","Córdoba"]},
+  {k:"s6", c:6,   n:"Entrega directa desde planta (≥10tn)",  fn:"Entregas Directas desde Planta a Clientes",          inc:"l.distancia + adicional x domicilio",                        typ:"route",dests:["Buenos Aires","Rosario","Córdoba"]},
+  {k:"s11",c:11,  n:"Distribución local desde depósito",      fn:"Entregas Directas Locales desde Dto. Local",        inc:"picking + entrega local al radio indicado",                 typ:"city"},
+  {k:"s17",c:17,  n:"Retiro de mercadería en depósito",       fn:"Mercadería Retirada en Dto. Local",                 inc:"picking en depósito",                                       typ:"city"},
+  {k:"s32",c:32,  n:"Devolución de pallets vacíos",           fn:"Devolución / Reposición de Pallets Vacíos",          inc:"fijo por pallet devuelto",                                  typ:"flat"},
+  {k:"s85",c:85,  n:"Almacenaje de pallets",                  fn:"Almacenaje de Pallets en Depósito",                 inc:"por posición contratada / mes",                             typ:"allcity",note:"Posiciones contratadas mensuales. Excedente se factura por promedio."},
+  {k:"b56",c:"85",n:"Balda 56 cajas — almacenaje + picking",  fn:"Posición de Balda — 56 cajas",                      inc:"almacenaje + picking de llenado (precio combinado)",         typ:"allcity",bs:56},
+  {k:"b28",c:"85",n:"Balda 28 cajas — almacenaje + picking",  fn:"Posición de Balda — 28 cajas",                      inc:"almacenaje + picking de llenado (precio combinado)",         typ:"allcity",bs:28},
+  {k:"b18",c:"85",n:"Balda 18 cajas — almacenaje + picking",  fn:"Posición de Balda — 18 cajas",                      inc:"almacenaje + picking de llenado (precio combinado)",         typ:"allcity",bs:18},
+  {k:"s93",c:93,  n:"In / Out — Movimiento en depósito",      fn:"In o Out — Movimiento de Pallets en Depósito",      inc:"por cada movimiento de pallet",                             typ:"allcity"}
+];
+
+/* ── RATE TABLE BUILDER (con factor FADEEAC aplicado) ── */
+function buildTable(def,p){
+  const cc=CC[p.city]||p.city,rk=p.dest?`MDZ-${CC[p.dest]||p.dest}`:"";
+  const ph=`<p style="color:#bbb;font-style:italic;padding:8px 0;font-size:11px">Seleccioná un ${def.typ==="city"?"ciudad":"destino"} para ver las tarifas.</p>`;
+  const fR=v=>fmtU(applyF(v));
+  const fM=v=>v?fmt(applyF(v)):null;
+  const cR=sc=>sc?`<div class="rv">${fR(sc.r)}/tn</div>${sc.min?`<div class="rm">mín. ${fM(sc.min)}</div>`:""}`:"—";
+  if(def.k==="s1"){const sc=T.s1[rk];if(!sc)return ph;return`<table class="rt"><tr><th>Escala de peso</th><th>Tarifa/tonelada</th><th>Mínimo por viaje</th></tr>${sc.map(s=>s.tk?`<tr class="tk"><td>${s.la}</td><td class="rv" colspan="2">${fR(s.flat)} — viaje completo</td></tr>`:`<tr><td>${s.la}</td><td class="rv">${fR(s.r)}/tn</td><td class="rm">${fM(s.min)||"—"}</td></tr>`).join("")}</table>`;}
+  if(def.k==="s2"){const rd=T.s2[rk];if(!rd)return ph;const radii=Object.keys(rd).map(Number).sort((a,b)=>a-b),fs=rd[radii[0]];return`<table class="rt"><tr><th>Escala de peso</th>${radii.map(r=>`<th style="text-align:center">${r} km</th>`).join("")}</tr>${fs.map((s,i)=>`<tr><td>${s.la}</td>${radii.map(r=>{const sc=rd[r]?rd[r][i]:null;return`<td>${cR(sc)}</td>`;}).join("")}</tr>`).join("")}</table><p style="font-size:10px;color:#999;margin-top:3px">Máx. 10 tn por viaje (cross docking)</p>`;}
+  if(def.k==="s3"){const sc=T.s3[rk];if(!sc)return ph;return`<table class="rt"><tr><th>Escala de peso</th><th>Tarifa/tonelada</th><th>Adicional x domicilio</th></tr>${sc.map(s=>s.tk?`<tr class="tk"><td>${s.la}</td><td class="rv" colspan="2">${fR(s.flat)} — viaje completo</td></tr>`:`<tr><td>${s.la}</td><td class="rv">${fR(s.r)}/tn</td><td class="rv">${fM(s.ad)||"—"}</td></tr>`).join("")}</table><p style="font-size:10px;color:#999;margin-top:3px">Adicional x domicilio se suma por cada punto de entrega</p>`;}
+  if(def.k==="s5"){if(!p.dest)return ph;const rk2=p.dest==="Mendoza"?"MDZ-MDZ":rk,sc=T.s5[rk2];if(!sc)return`<p style="color:#aaa;padding:8px">Ruta no disponible</p>`;return`<table class="rt"><tr><th>Escala de peso</th><th>Tarifa/tonelada</th></tr>${sc.map(s=>s.tk?`<tr class="tk"><td>${s.la}</td><td class="rv">${fR(s.flat)} — viaje completo</td></tr>`:`<tr><td>${s.la}</td><td class="rv">${fR(s.r)}/tn</td></tr>`).join("")}</table>`;}
+  if(def.k==="s6"){const sc=T.s6[rk];if(!sc)return ph;return`<table class="rt"><tr><th>Escala de peso</th><th>Tarifa/tonelada</th><th>Adicional x domicilio</th></tr>${sc.map(s=>s.tk?`<tr class="tk"><td>${s.la}</td><td class="rv" colspan="2">${fR(s.flat)} — viaje completo</td></tr>`:`<tr><td>${s.la}</td><td class="rv">${fR(s.r)}/tn</td><td class="rv">${fM(s.ad)||"—"}</td></tr>`).join("")}</table><p style="font-size:10px;color:#999;margin-top:3px">Adicional x domicilio se suma por cada punto de entrega</p>`;}
+  if(def.k==="s11"){if(!cc||!T.s11[cc])return ph;const rd=T.s11[cc],radii=Object.keys(rd).map(Number).sort((a,b)=>a-b),fs=rd[radii[0]];return`<table class="rt"><tr><th>Escala de peso</th>${radii.map(r=>`<th style="text-align:center">${r} km</th>`).join("")}</tr>${fs.map((s,i)=>`<tr><td>${s.la}</td>${radii.map(r=>{const sc=rd[r]?rd[r][i]:null;return`<td>${cR(sc)}</td>`;}).join("")}</tr>`).join("")}</table>`;}
+  if(def.k==="s17"){return`<table class="rt"><tr><th>Ciudad/Depósito</th><th>Escala</th><th>Tarifa/tonelada</th><th>Mínimo</th></tr>${CITIES.flatMap(c=>{const sc=T.s17[CC[c]];return sc.map((s,i)=>`<tr><td>${i===0?`<strong>${c}</strong>`:""}</td><td>${s.la}</td><td class="rv">${fR(s.r)}/tn</td><td class="rm">${fM(s.min)||"—"}</td></tr>`);}).join("")}</table>`;}
+  if(def.k==="s32"){return`<table class="rt"><tr><th>Concepto</th><th>Tarifa</th></tr><tr><td>Por pallet vacío devuelto al cliente</td><td class="rv">${fR(T.s32)}/pallet</td></tr></table>`;}
+  if(def.k==="s85"){return`<table class="rt"><tr><th>Ciudad/Depósito</th><th>Tarifa/posición/mes</th></tr>${CITIES.map(c=>`<tr><td>${c}</td><td class="rv">${fR(T.s85[CC[c]])}</td></tr>`).join("")}</table><p style="font-size:10px;color:#999;margin-top:3px">Posiciones contratadas mensuales. Excedente se factura por promedio.</p>`;}
+  if(["b56","b28","b18"].includes(def.k)){const sz=def.bs;return`<table class="rt"><tr><th>Ciudad/Depósito</th><th>Almacenaje</th><th>Picking (${sz} cjs.)</th><th>Total/posición/mes</th></tr>${CITIES.map(c=>{const cc2=CC[c],comb=applyF(T.bald[sz][cc2]+T.pick[cc2]*sz);return`<tr><td>${c}</td><td class="rv">${fR(T.bald[sz][cc2])}</td><td class="rv">${fR(T.pick[cc2])} × ${sz}</td><td class="rv" style="color:#006600;font-weight:bold">${fmtU(comb)}</td></tr>`;}).join("")}</table><p style="font-size:10px;color:#999;margin-top:3px">Precio combinado: almacenaje + picking de llenado completo.</p>`;}
+  if(def.k==="s93"){return`<table class="rt"><tr><th>Ciudad/Depósito</th><th>Tarifa/movimiento</th></tr>${CITIES.map(c=>`<tr><td>${c}</td><td class="rv">${fR(T.s93[CC[c]])}</td></tr>`).join("")}</table><p style="font-size:10px;color:#999;margin-top:3px">Aplica por cada movimiento IN (ingreso) o OUT (egreso) de pallets.</p>`;}
+  return "";
+}
+
+/* ── TERMS ── */
+const TERMS=`<div class="tcond" style="margin-top:20px;border-top:1.5px solid #cc0000;padding-top:12px">
+<div style="font-weight:bold;font-size:11px;color:#cc0000;margin-bottom:8px;letter-spacing:.3px">CONDICIONES GENERALES DEL SERVICIO — EXPRESO LUJÁN DE CUYO S.A.</div>
+<ol style="padding-left:16px;font-size:9.5px;color:#333;line-height:1.65">
+<li style="margin-bottom:4px"><strong>Impuestos y seguro:</strong> Los valores informados <strong>no incluyen IVA (21%)</strong> ni seguro de mercadería. Sin seguro propio, Expreso Luján puede gestionarlo al <strong>1% sobre el valor declarado</strong>.</li>
+<li style="margin-bottom:4px"><strong>Seguro propio:</strong> Remitir póliza antes de iniciar operaciones, incluyendo cláusula de no repetición contra Expreso Luján de Cuyo S.A. y cobertura para almacenaje (Robo, Incendio, Gestión de carga/movimientos).</li>
+<li style="margin-bottom:4px"><strong>Facturación y pago:</strong> Cuenta Corriente. Facturación quincenal (distribución) y mensual (almacenaje). Plazo: 15 días corridos desde la fecha de factura.</li>
+<li style="margin-bottom:4px"><strong>Mora:</strong> Nota de Débito por la Tasa Cartera General del BNA, exigible de contado.</li>
+<li style="margin-bottom:4px"><strong>Actualización tarifaria:</strong> Mensual, conforme al índice acumulado FADEEAC (CCT 40/89). Distribución local: según costos operativos, igual periodicidad.</li>
+<li style="margin-bottom:4px"><strong>Aforo volumétrico:</strong> Peso volumétrico = Largo × Alto × Ancho × 400 kg/m³. Prevalece el mayor entre peso real y volumétrico.</li>
+<li style="margin-bottom:4px"><strong>Mercadería:</strong> Se presupone apilable y con autoestiva. Productos frágiles o especiales deben notificarse por escrito antes del inicio.</li>
+<li style="margin-bottom:4px"><strong>Pallets:</strong> No se gestiona devolución de pallets vacíos sin acuerdo previo.</li>
+<li style="margin-bottom:4px"><strong>Almacenaje:</strong> Requiere Maestro de Artículos (SKU, peso, medidas, cantidad/pallet) y condición de gestión de stock (FIFO/FEFO/lote). Posiciones mensuales; excedente por promedio.</li>
+<li style="margin-bottom:4px"><strong>Transmisión de pedidos:</strong> Corte hasta las 14:00 del día hábil anterior a la entrega.</li>
+<li style="margin-bottom:4px"><strong>Vigencia:</strong> <strong>30 días corridos</strong> desde la fecha de emisión, sujeta a disponibilidad operativa. Formalización mediante Solicitud de Apertura de Cuenta Corriente.</li>
+<li><strong>Jurisdicción:</strong> Tribunales Ordinarios de la ciudad de Mendoza, República Argentina, con renuncia a cualquier otro fuero.</li>
+</ol></div>`;
+
+/* ── STATE ── */
+let cl={company:"",contact:"",cuit:"",email:"",phone:"",date:todayStr(),qn:newQN()};
+let intro={sal:"",p1:"Nos es grato dirigirnos a usted en representación de Expreso Luján, con el objeto de acercarle nuestra propuesta comercial de servicios logísticos.",p2:"",trans:"En respuesta a su consulta, presentamos a continuación nuestras tarifas vigentes para los servicios acordados:",closing:"Sin otro particular, quedamos a su entera disposición para ampliar la información que estime conveniente o coordinar una reunión de trabajo.",greet:"Atte.,"};
+let lines=[],lid=0,selectedSp=null,activeTab="nueva",quotes=[];
+const getSal=()=>intro.sal||(cl.contact?`Estimado/a ${cl.contact}:`:"De nuestra mayor consideración:");
+const getSp=()=>selectedSp!==null?SALESPEOPLE[selectedSp]:null;
+
+/* ── SHEETS API ── */
+async function sheetsCall(params){
+  const url=CONFIG.SHEETS_API||localStorage.getItem("sheets_api_override");
+  if(!url) return null;
+  try{
+    const r=await fetch(url+"?"+new URLSearchParams(params),{redirect:"follow"});
+    if(!r.ok) return null;
+    return await r.json();
+  }catch{return null;}
+}
+async function loadFactor(){
+  const d=await sheetsCall({action:"getFactor"});
+  if(d&&d.factor){
+    FACTOR=parseFloat(d.factor);FACTOR_FECHA=d.fecha||"";
+    localStorage.setItem("tariff_factor",FACTOR);
+    localStorage.setItem("tariff_factor_fecha",FACTOR_FECHA);
+  }
+}
+async function saveFactor(f){
+  FACTOR=parseFloat(f);FACTOR_FECHA=todayStr();
+  localStorage.setItem("tariff_factor",FACTOR);
+  localStorage.setItem("tariff_factor_fecha",FACTOR_FECHA);
+  const d=await sheetsCall({action:"setFactor",factor:FACTOR});
+  return d&&d.saved;
+}
+async function loadQuotes(){
+  const d=await sheetsCall({action:"list"});
+  if(Array.isArray(d)){quotes=d;renderTab();}
+}
+async function saveQuote(){
+  const sp=getSp();
+  const svcs=lines.map(l=>{const def=SVCS.find(s=>s.k===l.k);if(!def)return"";const p=l.p;const loc=p.dest?`→${p.dest}`:p.city?`(${p.city})`:"";return`Cód.${def.c}${loc}`;}).filter(Boolean).join(", ");
+  await sheetsCall({action:"save",fecha:cl.date,numero:cl.qn,ejecutivo:sp?sp.name:"—",empresa:cl.company,cuit:cl.cuit,contacto:cl.contact,email:cl.email,servicios:svcs});
+}
+async function updateStatus(numero,estado){
+  await sheetsCall({action:"status",numero,estado});
+  await loadQuotes();
+}
+
+/* ── PDF INNER ── */
+function printInner(){
+  const sp=getSp(),sal=getSal(),hasS11=lines.some(l=>l.k==="s11");
+  const sig=sp?`<div style="margin-top:18px"><p style="margin-bottom:6px">${intro.greet||"Atte.,"}</p><p style="font-weight:bold;font-size:12px;margin-bottom:2px">${sp.name}</p><p style="font-size:11px;color:#444;margin-bottom:1px">${sp.title}</p><p style="font-size:11px;color:#444;margin-bottom:1px">${sp.email}</p><p style="font-size:11px;color:#444">Cel: ${sp.phone}</p></div>`:`<div style="margin-top:18px"><p style="margin-bottom:4px">${intro.greet||"Atte.,"}</p><p style="font-size:11px;color:#555">Área Comercial — Expreso Luján de Cuyo S.A.</p></div>`;
+  const factorBadge=FACTOR!==1?`<span style="background:#fff3cd;border:1px solid #e6ac00;border-radius:3px;padding:1px 6px;font-size:9px;color:#7d5a00;margin-left:8px">Factor FADEEAC: ×${FACTOR.toFixed(4)}</span>`:"";
+  return`
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #cc0000;padding-bottom:10px;margin-bottom:16px">
+    <img src="${LOGO}" alt="Expreso Luján" style="height:58px"/>
+    <div style="text-align:right"><div style="font-weight:bold;font-size:15px;color:#cc0000;letter-spacing:.3px">PROPUESTA COMERCIAL DE SERVICIOS</div><div style="font-size:10px;color:#555;margin-top:3px">N° ${cl.qn||"—"} &nbsp;·&nbsp; ${cl.date||"—"}</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 24px;border:1px solid #ddd;padding:8px 14px;border-radius:4px;margin-bottom:20px;font-size:11px">
+    <div><strong>Empresa:</strong> ${cl.company||"—"}</div><div><strong>Contacto:</strong> ${cl.contact||"—"}</div>
+    <div><strong>CUIT:</strong> ${cl.cuit||"—"}</div><div><strong>Email:</strong> ${cl.email||"—"}</div>
+    <div><strong>Teléfono:</strong> ${cl.phone||"—"}</div><div><strong>Fecha:</strong> ${cl.date||"—"}</div>
+  </div>
+  <div style="font-size:12px;line-height:1.75;margin-bottom:18px">
+    <p style="margin-bottom:12px"><strong>${sal}</strong></p>
+    ${intro.p1?`<p style="margin-bottom:12px;text-align:justify">${intro.p1}</p>`:""}
+    ${intro.p2?`<p style="margin-bottom:12px;text-align:justify">${intro.p2}</p>`:""}
+    <p style="color:#444;font-style:italic;border-left:3px solid #cc0000;padding-left:10px">${intro.trans}</p>
+  </div>
+  <!-- IVA NOTICE -->
+  <div style="background:#fff3cd;border:1.5px solid #e6ac00;border-radius:5px;padding:9px 14px;margin-bottom:14px;font-size:11px;display:flex;align-items:flex-start;gap:10px">
+    <span style="font-size:15px;line-height:1.2;flex-shrink:0">⚠</span>
+    <div><strong style="color:#7d5a00">Importante:</strong> <span style="color:#5c4200">Los valores cotizados <strong>no incluyen IVA (21%)</strong> ni seguro de mercadería. Sin seguro propio, puede gestionarse al <strong>1% del valor declarado</strong>.${factorBadge}</span></div>
+  </div>
+  ${lines.map(l=>{const def=SVCS.find(s=>s.k===l.k);if(!def)return"";const p=l.p,loc=p.dest?`Mendoza → ${p.dest}`:p.city?`Depósito: ${p.city}`:"Todos los depósitos";return`<div class="sc" style="margin-bottom:14px"><div style="background:#cc0000;color:#fff;padding:6px 12px;border-radius:4px 4px 0 0;display:flex;align-items:center;gap:10px"><span style="background:#fff;color:#cc0000;border-radius:3px;padding:1px 8px;font-size:11px;font-weight:bold">Cód. ${def.c}</span><span style="font-weight:bold;font-size:13px">${def.n}</span><span style="margin-left:auto;font-size:11px;opacity:.9">${loc}</span></div><div style="border:1px solid #ddd;border-top:none;padding:8px 12px;border-radius:0 0 4px 4px"><div style="font-size:10px;color:#666;margin-bottom:6px;font-style:italic">Incluye: ${def.inc}</div>${buildTable(def,p)}${def.note?`<div style="margin-top:4px;font-size:9px;color:#888;font-style:italic">${def.note}</div>`:""}</div></div>`;}).join("")}
+  ${hasS11?`<div style="border:1px solid #f0c040;border-radius:4px;padding:8px 14px;margin-bottom:18px;background:#fffdf0;font-size:10px;page-break-inside:avoid"><div style="font-weight:bold;color:#886600;margin-bottom:6px">SERVICIOS ADICIONALES — Se facturan cuando ocurren</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><strong>Cód. 12 — Preparado urgente:</strong> Igual Cód. 11 + 25% adicional + unidad exclusiva.</div><div><strong>Cód. 13 — Segunda entrega:</strong> Igual Cód. 11 + 25%. Se notifica al cliente antes de proceder.</div></div></div>`:""}
+  <div style="font-size:12px;line-height:1.75;margin-top:20px">
+    ${intro.closing?`<p style="text-align:justify">${intro.closing}</p>`:""}
+    ${sig}
+  </div>${TERMS}`;
+}
+
+/* ── PREVIEW MODAL ── */
+function showPreview(){
+  const ex=document.getElementById("previewModal");if(ex)ex.remove();
+  const m=document.createElement("div");m.id="previewModal";
+  m.innerHTML=`<div class="previewBar"><div style="color:#aaa;font-size:12px"><span style="color:#fff;font-weight:bold;font-size:14px">Vista Previa</span>&nbsp;·&nbsp;${cl.qn||"Sin N°"}&nbsp;·&nbsp;${cl.company||"Sin empresa"}</div><div style="display:flex;gap:10px"><button onclick="doPrint()" style="background:#cc0000;color:#fff;border:none;padding:7px 18px;border-radius:4px;font-weight:bold;font-size:12px">Imprimir / PDF</button><button onclick="document.getElementById('previewModal').remove()" style="background:#444;color:#fff;border:none;padding:7px 16px;border-radius:4px;font-size:12px">Cerrar ×</button></div></div><div style="padding:20px 20px 40px;background:#555"><div class="previewPaper">${printInner()}</div></div>`;
+  document.body.appendChild(m);
+  document.getElementById("printTarget").innerHTML=printInner();
+}
+
+/* ── SERVICE CARD ── */
+function renderCard(l){
+  const def=SVCS.find(s=>s.k===l.k),p=l.p;
+  const nd=def&&def.typ==="route",nc=def&&def.typ==="city";
+  const loc=p.dest?`Mendoza → ${p.dest}`:p.city?`Depósito: ${p.city}`:"";
+  return`<div style="background:#fff;border:1px solid #ddd;border-radius:8px;margin-bottom:10px;overflow:hidden">
+    <div style="background:#cc0000;color:#fff;padding:8px 14px;display:flex;align-items:center;gap:10px">${def?`<span style="background:#fff;color:#cc0000;border-radius:3px;padding:1px 8px;font-size:11px;font-weight:bold">Cód. ${def.c}</span><span style="font-weight:bold;font-size:13px">${def.n}</span>${loc?`<span style="margin-left:auto;font-size:11px;opacity:.85">${loc}</span>`:""}`:
+    `<span style="opacity:.7;font-size:13px">Seleccioná un servicio</span>`}<button onclick="removeLine(${l.id})" style="background:none;border:none;color:#fff;cursor:pointer;font-size:20px;padding:0 2px;line-height:1;margin-left:${def&&!loc?"auto":"4px"}">×</button></div>
+    <div style="padding:12px">
+      <div style="display:grid;grid-template-columns:${nd||nc?"200px 220px 1fr":"1fr"};gap:10px;align-items:start">
+        <div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Servicio</label>
+          <select onchange="changeKey(${l.id},this.value)">${SVCS.map(sv=>`<option value="${sv.k}"${l.k===sv.k?" selected":""}>[Cód.${sv.c}] ${sv.n}</option>`).join("")}</select></div>
+        ${nd?`<div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Destino (origen: Mendoza)</label><select onchange="setP(${l.id},'dest',this.value)"><option value="">— Elegir —</option>${(def.dests||[]).map(d=>`<option${p.dest===d?" selected":""}>${d}</option>`).join("")}</select></div>`:""}
+        ${nc?`<div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Ciudad / Depósito</label><select onchange="setP(${l.id},'city',this.value)"><option value="">— Elegir —</option>${CITIES.map(c=>`<option${p.city===c?" selected":""}>${c}</option>`).join("")}</select></div>`:""}
+        ${def&&(def.typ==="allcity"||def.typ==="flat")?`<div style="padding-top:19px;font-size:11px;color:#aaa;font-style:italic">Tarifas para todos los depósitos</div>`:""}
+      </div>
+      ${def?`<div style="margin-top:10px"><div style="font-size:12px;color:#333;margin-bottom:3px;font-weight:bold">${def.fn}</div><div style="font-size:10px;color:#888;margin-bottom:7px;font-style:italic">Incluye: ${def.inc}</div>${buildTable(def,p)}${def.note?`<div style="margin-top:5px;font-size:10px;color:#888;font-style:italic">${def.note}</div>`:""}</div>`:""}
+    </div></div>`;
+}
+
+/* ── SECTION CARD ── */
+const section=(color,title,content)=>`<div style="background:#fff;border:1px solid #ddd;border-radius:8px;margin-bottom:14px;overflow:hidden"><div style="background:${color};padding:7px 16px;color:#fff;font-weight:bold;font-size:13px">${title}</div><div style="padding:14px">${content}</div></div>`;
+
+/* ── TAB: NUEVA PROPUESTA ── */
+function tabNueva(){
+  const sp=getSp();
+  const spSection=`
+    <div style="display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center">
+      <div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Seleccionar ejecutivo</label>
+      <select onchange="selectSp(this.value)"><option value="">— Seleccionar —</option>${SALESPEOPLE.map((s,i)=>`<option value="${i}"${selectedSp===i?" selected":""}>${s.name}</option>`).join("")}</select></div>
+      ${sp?`<div style="background:#f5f5f5;border-radius:6px;padding:10px 16px;display:flex;align-items:center;gap:20px"><div><div style="font-weight:bold;font-size:13px">${sp.name}</div><div style="font-size:11px;color:#666">${sp.title}</div></div><div style="font-size:11px;color:#444;line-height:1.7"><div>${sp.email}</div><div>Cel: ${sp.phone}</div></div></div>`:`<div style="font-size:12px;color:#bbb;font-style:italic">Seleccioná un ejecutivo para completar la firma del PDF.</div>`}
+    </div>`;
+
+  const clientFields=[["Empresa / Razón Social","company","text"],["Contacto","contact","text"],["Email","email","email"],["CUIT","cuit","text"],["Teléfono","phone","tel"],["Fecha","date","date"],["N° Propuesta","qn","text"]];
+  const clientSection=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">${clientFields.map(([lb,k,t])=>`<div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">${lb}</label><input type="${t}" value="${(cl[k]||"").replace(/"/g,"&quot;")}" data-cl="${k}"/></div>`).join("")}</div>`;
+
+  const introSection=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div style="grid-column:1/-1"><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Saludo inicial <em style="color:#aaa">(se autogenera con el contacto, o editalo)</em></label>
+        <input type="text" value="${(intro.sal||"").replace(/"/g,"&quot;")}" data-in="sal" placeholder="${getSal()}"/>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">Vista previa: <em>${getSal()}</em></div></div>
+      <div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Párrafo de presentación</label><textarea rows="3" data-in="p1">${intro.p1}</textarea></div>
+      <div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Párrafo personalizado <em style="color:#aaa">(opcional)</em></label><textarea rows="3" data-in="p2" placeholder="Detalle del cliente, condiciones acordadas, etc.">${intro.p2}</textarea></div>
+      <div style="grid-column:1/-1"><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Frase de transición</label><input type="text" value="${intro.trans.replace(/"/g,"&quot;")}" data-in="trans"/></div>
+      <div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Párrafo de cierre</label><textarea rows="3" data-in="closing">${intro.closing}</textarea></div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><label style="font-size:11px;color:#666;display:block;margin-bottom:3px">Despedida</label><input type="text" value="${intro.greet}" data-in="greet"/></div>
+        <div style="background:#f5f5f5;border-radius:5px;padding:10px;font-size:11px">
+          <div style="color:#666;margin-bottom:4px;font-weight:bold">Firma en el PDF:</div>
+          ${sp?`<div style="color:#222">${sp.name}</div><div style="color:#555">${sp.title}</div><div style="color:#555">${sp.email}</div><div style="color:#555">Cel: ${sp.phone}</div>`:`<div style="color:#bbb;font-style:italic">Seleccioná un ejecutivo arriba.</div>`}
+        </div>
+      </div>
+    </div>`;
+
+  const servicesSection=`${lines.length===0?`<div style="text-align:center;color:#aaa;padding:28px;border:2px dashed #e0e0e0;border-radius:6px;font-size:13px">Hacé clic en <strong>"+ Agregar Servicio"</strong> para construir la propuesta.</div>`:""}
+    ${lines.map(l=>renderCard(l)).join("")}
+    <button onclick="addLine()" style="background:#cc0000;color:#fff;border:none;padding:9px 22px;border-radius:4px;font-weight:bold;font-size:13px;margin-top:${lines.length?"10":"0"}px">+ Agregar Servicio</button>`;
+
+  const addInfo=lines.length>0?`<div style="background:#fffbf0;border:1px solid #f0c040;border-radius:8px;margin-bottom:14px;overflow:hidden"><div style="padding:7px 16px;font-weight:bold;font-size:12px;color:#886600;border-bottom:1px solid #f0c040">Servicios adicionales — Referencia. Se facturan cuando ocurren.</div><div style="padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px"><div style="background:#fff;border:1px solid #f0c040;border-radius:5px;padding:10px"><div style="font-weight:bold;margin-bottom:4px;font-size:12px"><span style="background:#cc0000;color:#fff;border-radius:3px;padding:1px 7px;font-size:10px;margin-right:6px">Cód. 12</span>Preparado urgente</div><div style="font-size:11px;color:#666;line-height:1.5">Igual a Cód. 11 + <strong>25%</strong> + unidad exclusiva. Se factura cuando ocurre.</div></div><div style="background:#fff;border:1px solid #f0c040;border-radius:5px;padding:10px"><div style="font-weight:bold;margin-bottom:4px;font-size:12px"><span style="background:#cc0000;color:#fff;border-radius:3px;padding:1px 7px;font-size:10px;margin-right:6px">Cód. 13</span>Segunda entrega</div><div style="font-size:11px;color:#666;line-height:1.5">Igual a Cód. 11 + <strong>25%</strong>. Se notifica al cliente antes. Se factura cuando ocurre.</div></div></div></div>`:"";
+
+  const actions=lines.length>0?`<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button onclick="doExcel()" style="background:#217346;color:#fff;border:none;padding:10px 22px;border-radius:4px;font-weight:bold;font-size:13px">Exportar Excel</button><button onclick="showPreview()" style="background:#2c3e50;color:#fff;border:none;padding:10px 22px;border-radius:4px;font-weight:bold;font-size:13px">Vista Previa</button><button onclick="doPrint()" style="background:#cc0000;color:#fff;border:none;padding:10px 22px;border-radius:4px;font-weight:bold;font-size:13px">Imprimir / PDF</button></div>`:"";
+
+  return section("#2c3e50","Ejecutivo Comercial",spSection)
+    +section("#cc0000","Datos del cliente",clientSection)
+    +section("#2c3e50","Introducción y cierre",introSection)
+    +section("#cc0000","Servicios incluidos en la propuesta",servicesSection)
+    +addInfo
+    +`<div style="background:#f0f4f8;border:1px solid #c8d8e8;border-radius:8px;margin-bottom:14px;padding:10px 14px;font-size:11px;color:#555"><strong>Condiciones Generales</strong> se incluyen en el PDF. Recordá: los valores <strong>no incluyen IVA (21%)</strong> ni seguro.${FACTOR!==1?` Factor FADEEAC activo: <strong>×${FACTOR.toFixed(4)}</strong> (${FACTOR_FECHA}).`:""}</div>`
+    +actions;
+}
+
+/* ── TAB: HISTORIAL ── */
+function tabHistorial(){
+  const api=CONFIG.SHEETS_API||localStorage.getItem("sheets_api_override");
+  if(!api) return`<div style="text-align:center;padding:40px 20px;color:#999"><p style="font-size:14px;margin-bottom:8px">Configuración de Google Sheets pendiente.</p><p style="font-size:12px">Andá a la pestaña <strong>Configuración</strong>, pegá la URL del Apps Script y volvé aquí.</p></div>`;
+  if(quotes.length===0) return`<div style="text-align:center;padding:40px;color:#999"><p>Cargando historial...</p><button onclick="loadQuotes()" style="margin-top:12px;background:#cc0000;color:#fff;border:none;padding:8px 18px;border-radius:4px;font-size:12px;cursor:pointer">Recargar</button></div>`;
+
+  // Stats
+  const hoy=todayStr();
+  const now=new Date(),mesStr=`${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()}`;
+  const total=quotes.length;
+  const todayN=quotes.filter(q=>q["Fecha"]===hoy).length;
+  const monthN=quotes.filter(q=>{const p=(q["Fecha"]||"").split("/");return p.length===3&&`${p[1]}/${p[2]}`===mesStr;}).length;
+  const bySp={};SALESPEOPLE.forEach(s=>bySp[s.name]=0);quotes.forEach(q=>{const n=q["Ejecutivo"];if(n)bySp[n]=(bySp[n]||0)+1;});
+  const topSp=Object.entries(bySp).sort((a,b)=>b[1]-a[1])[0];
+
+  const statusColor={Enviada:"badge-enviada",Aceptada:"badge-aceptada",Rechazada:"badge-rechazada","En negociación":"badge-negociacion"};
+  const recentQ=[...quotes].reverse().slice(0,30);
+
+  return`
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+      <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-lbl">Total cotizaciones</div></div>
+      <div class="stat-card"><div class="stat-num">${todayN}</div><div class="stat-lbl">Hoy</div></div>
+      <div class="stat-card"><div class="stat-num">${monthN}</div><div class="stat-lbl">Este mes</div></div>
+      <div class="stat-card"><div class="stat-num" style="font-size:16px">${topSp?topSp[0].split(" ")[0]:"—"}</div><div class="stat-lbl">Más activo ${topSp?`(${topSp[1]})`:""}  </div></div>
+    </div>
+    <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;color:#555;font-weight:bold">Últimas ${recentQ.length} cotizaciones</span>
+      <button onclick="loadQuotes()" style="background:none;border:1px solid #ddd;padding:5px 14px;border-radius:4px;font-size:12px;cursor:pointer;color:#555">↻ Actualizar</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr style="background:#f5f5f5">${["N° Propuesta","Fecha","Ejecutivo","Empresa","Servicios","Estado",""].map(h=>`<th style="padding:7px 9px;text-align:left;border-bottom:1px solid #ddd;font-size:11px;color:#666;white-space:nowrap">${h}</th>`).join("")}</tr></thead>
+        <tbody>${recentQ.map((q,i)=>{const s=q["Estado"]||"Enviada";return`<tr style="background:${i%2===0?"#fff":"#fafafa"};border-bottom:1px solid #f0f0f0">
+          <td style="padding:7px 9px;font-weight:bold;color:#cc0000;white-space:nowrap">${q["N° Propuesta"]||"—"}</td>
+          <td style="padding:7px 9px;white-space:nowrap">${q["Fecha"]||"—"}</td>
+          <td style="padding:7px 9px;white-space:nowrap">${q["Ejecutivo"]||"—"}</td>
+          <td style="padding:7px 9px">${q["Empresa"]||"—"}</td>
+          <td style="padding:7px 9px;font-size:11px;color:#666;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q["Servicios"]||"—"}</td>
+          <td style="padding:7px 9px"><span class="badge ${statusColor[s]||"badge-enviada"}">${s}</span></td>
+          <td style="padding:7px 9px"><select onchange="updateStatus('${q["N° Propuesta"]}',this.value)" style="font-size:11px;padding:2px 6px;border:1px solid #ddd;border-radius:3px;width:auto;color:#555"><option value="">Cambiar estado</option>${["Enviada","En negociación","Aceptada","Rechazada"].map(o=>`<option value="${o}">${o}</option>`).join("")}</select></td>
+        </tr>`;}).join("")}</tbody>
+      </table>
+    </div>`;
+}
+
+/* ── TAB: CONFIGURACIÓN ── */
+function tabConfig(){
+  const api=localStorage.getItem("sheets_api_override")||"";
+  const isConnected=!!(CONFIG.SHEETS_API||api);
+  return`
+    <!-- Connection status -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:10px 14px;background:${isConnected?"#e8f5e9":"#fff8e1"};border:1px solid ${isConnected?"#a5d6a7":"#f0c040"};border-radius:6px">
+      <span style="font-size:16px">${isConnected?"✅":"⚠️"}</span>
+      <span style="font-size:12px;color:${isConnected?"#2e7d32":"#886600"}">${isConnected?"Conectado a Google Sheets":"Sin configurar — el cotizador funciona pero no guarda historial"}</span>
+    </div>
+
+    <!-- Apps Script URL -->
+    <div style="margin-bottom:20px">
+      <label style="font-size:12px;font-weight:bold;color:#333;display:block;margin-bottom:6px">URL del Apps Script (Web App)</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="apiUrlInput" value="${api}" placeholder="https://script.google.com/macros/s/XXXXXXXXX/exec" style="flex:1;font-size:11px"/>
+        <button onclick="saveApiUrl()" style="background:#2c3e50;color:#fff;border:none;padding:8px 16px;border-radius:4px;font-size:12px;font-weight:bold;white-space:nowrap">Guardar URL</button>
+        <button onclick="testConnection()" style="background:#217346;color:#fff;border:none;padding:8px 16px;border-radius:4px;font-size:12px;white-space:nowrap">Probar</button>
+      </div>
+      <p style="font-size:11px;color:#888;margin-top:5px">Pegás esta URL una sola vez por dispositivo. Viene del paso 2 de la configuración inicial.</p>
+      <div id="testResult" style="margin-top:6px;font-size:11px"></div>
+    </div>
+
+    <!-- FADEEAC Factor -->
+    <div style="border-top:1px solid #eee;padding-top:16px">
+      <div style="font-size:12px;font-weight:bold;color:#333;margin-bottom:6px">Factor de actualización FADEEAC</div>
+      <p style="font-size:11px;color:#666;margin-bottom:10px">Cuando FADEEAC publica un aumento acumulado, ingresás el nuevo factor aquí. Todos ven los precios actualizados de forma inmediata. <br>Ejemplo: si el acumulado es 10% → factor = <strong>1.10</strong>. Si luego sube otro 6% → factor = <strong>1.1 × 1.06 = 1.166</strong>.</p>
+      <div style="background:#f5f5f5;border-radius:6px;padding:12px;margin-bottom:12px;font-size:12px">
+        <div>Factor actual: <strong style="color:#cc0000">×${FACTOR.toFixed(4)}</strong></div>
+        ${FACTOR_FECHA?`<div style="color:#888;font-size:11px;margin-top:2px">Última actualización: ${FACTOR_FECHA}</div>`:""}
+        ${FACTOR!==1?`<div style="color:#666;font-size:11px;margin-top:2px">Impacto: todos los precios base ×${FACTOR.toFixed(4)}</div>`:`<div style="color:#888;font-size:11px;margin-top:2px">Sin factor aplicado (tarifas base de Marzo 2026)</div>`}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="number" id="factorInput" value="${FACTOR.toFixed(4)}" step="0.0001" min="0.5" max="5" style="width:120px"/>
+        <button onclick="applyFactor()" style="background:#cc0000;color:#fff;border:none;padding:8px 16px;border-radius:4px;font-size:12px;font-weight:bold">Actualizar factor</button>
+        <button onclick="resetFactor()" style="background:none;border:1px solid #ddd;padding:8px 14px;border-radius:4px;font-size:12px;color:#666">Resetear a 1.0</button>
+      </div>
+      <div id="factorResult" style="margin-top:6px;font-size:11px"></div>
+    </div>
+
+    <!-- GitHub Pages instructions -->
+    <div style="border-top:1px solid #eee;padding-top:16px;margin-top:16px">
+      <div style="font-size:12px;font-weight:bold;color:#333;margin-bottom:8px">Cómo compartir con el equipo</div>
+      <div style="font-size:11px;color:#555;line-height:1.8">
+        <div>1. Subís <strong>cotizador_expreso_lujan.html</strong> a tu repositorio de GitHub como <code style="background:#f0f0f0;padding:1px 5px;border-radius:3px">index.html</code></div>
+        <div>2. En el repo: Settings → Pages → Branch: main → Save</div>
+        <div>3. URL: <strong>https://[tu-usuario].github.io/[nombre-del-repo]</strong></div>
+        <div>4. Compartís esa URL con David, Omar y Guillermo. Listo.</div>
+        <div style="margin-top:8px;color:#888">Cuando quieras actualizar el diseño: subís el HTML nuevo al repo. Para actualizar tarifas: usás el panel de arriba.</div>
+      </div>
+    </div>`;
+}
+
+/* ── MAIN RENDER ── */
+function render(){
+  document.getElementById("app").innerHTML=`
+  <div class="np" style="max-width:980px;margin:0 auto;padding:16px 16px 60px">
+    <!-- HEADER -->
+    <div style="background:#fff;border-radius:8px;padding:14px 24px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;border:1px solid #ddd;box-shadow:0 1px 4px rgba(0,0,0,.08)">
+      <img src="${LOGO}" alt="Expreso Luján" style="height:60px"/>
+      <div style="text-align:right">
+        <div style="color:#cc0000;font-weight:bold;font-size:17px;letter-spacing:.3px">PROPUESTA COMERCIAL DE SERVICIOS</div>
+        <div style="color:#999;font-size:11px;margin-top:3px">Herramienta interna de cotización</div>
+      </div>
+    </div>
+    <!-- TABS -->
+    <div class="tab-bar" style="margin-bottom:0">
+      <button class="tab-btn${activeTab==="nueva"?" active":""}" onclick="switchTab('nueva')">Nueva propuesta</button>
+      <button class="tab-btn${activeTab==="historial"?" active":""}" onclick="switchTab('historial')">Historial & Dashboard</button>
+      <button class="tab-btn${activeTab==="config"?" active":""}" onclick="switchTab('config')">Configuración</button>
+    </div>
+    <!-- TAB CONTENT -->
+    <div id="tabContent" style="background:#e8e8e8;padding-top:14px"></div>
+  </div>`;
+
+  renderTab();
+  document.getElementById("printTarget").innerHTML=printInner();
+  attachListeners();
+}
+
+function renderTab(){
+  const tc=document.getElementById("tabContent");if(!tc)return;
+  if(activeTab==="nueva") tc.innerHTML=tabNueva();
+  else if(activeTab==="historial") tc.innerHTML=tabHistorial();
+  else tc.innerHTML=section("#2c3e50","Configuración",tabConfig());
+  attachListeners();
+}
+
+function attachListeners(){
+  document.querySelectorAll("[data-cl]").forEach(el=>{
+    el.addEventListener("input",e=>{cl[e.target.dataset.cl]=e.target.value;document.getElementById("printTarget").innerHTML=printInner();});
+  });
+  document.querySelectorAll("[data-in]").forEach(el=>{
+    el.addEventListener("input",e=>{intro[e.target.dataset.in]=e.target.value;document.getElementById("printTarget").innerHTML=printInner();});
+  });
+}
+
+/* ── ACTIONS ── */
+function switchTab(t){
+  activeTab=t;render();
+  if(t==="historial") loadQuotes();
+}
+function selectSp(val){selectedSp=val===""?null:parseInt(val);renderTab();document.getElementById("printTarget").innerHTML=printInner();}
+function addLine(){lines.push({id:lid++,k:"",p:{}});renderTab();}
+function removeLine(id){lines=lines.filter(l=>l.id!==id);renderTab();}
+function changeKey(id,k){const l=lines.find(x=>x.id===id);if(l){l.k=k;l.p={};}renderTab();}
+function setP(id,f,v){const l=lines.find(x=>x.id===id);if(l){l.p[f]=v;}renderTab();}
+
+function saveApiUrl(){
+  const url=document.getElementById("apiUrlInput").value.trim();
+  localStorage.setItem("sheets_api_override",url);
+  CONFIG.SHEETS_API=url;
+  const r=document.getElementById("testResult");
+  r.style.color="#2e7d32";r.textContent="URL guardada. Recargá la página para aplicar.";
+}
+
+async function testConnection(){
+  const r=document.getElementById("testResult");
+  r.style.color="#555";r.textContent="Probando conexión...";
+  const d=await sheetsCall({action:"getFactor"});
+  if(d&&!d.error){r.style.color="#2e7d32";r.textContent=`✅ Conexión exitosa. Factor actual: ×${d.factor||1}`;}
+  else{r.style.color="#c62828";r.textContent="❌ No se pudo conectar. Verificá la URL y que el Apps Script esté publicado como Web App con acceso 'Cualquier persona'.";}
+}
+
+async function applyFactor(){
+  const f=parseFloat(document.getElementById("factorInput").value);
+  if(isNaN(f)||f<=0){alert("Ingresá un factor válido (ej: 1.1 para +10%)");return;}
+  const r=document.getElementById("factorResult");
+  r.style.color="#555";r.textContent="Guardando...";
+  const ok=await saveFactor(f);
+  r.style.color="#2e7d32";r.textContent=ok?`✅ Factor ${f.toFixed(4)} guardado en Sheets. Todos ven los nuevos precios.`:`✅ Factor ${f.toFixed(4)} guardado localmente.`;
+  renderTab();
+}
+
+async function resetFactor(){
+  if(!confirm("¿Resetear el factor a 1.0 (tarifas base)?")) return;
+  await saveFactor(1.0);
+  document.getElementById("factorInput").value="1.0000";
+  document.getElementById("factorResult").textContent="Factor reseteado a 1.0";
+  renderTab();
+}
+
+/* ── PRINT ── */
+async function doPrint(){
+  document.getElementById("printTarget").innerHTML=printInner();
+  if(CONFIG.SHEETS_API||localStorage.getItem("sheets_api_override")) await saveQuote();
+  const prev=document.title;
+  document.title=`Cotización Expreso Luján ${cl.qn||""}`.trim();
+  window.print();
+  setTimeout(()=>{document.title=prev;},2000);
+}
+
+/* ── EXCEL ── */
+function cellVal(rate,min){let s=fmtU(applyF(rate))+"/tn";if(min)s+=`  (mín. ${fmt(applyF(min))})`;return s;}
+function buildXlsRows(def,p){
+  const cc=CC[p.city]||p.city,rk=p.dest?`MDZ-${CC[p.dest]||p.dest}`:"";
+  const loc=p.dest?`Mendoza → ${p.dest}`:p.city?`Ciudad: ${p.city}`:"Todos los depósitos";
+  const rows=[[`CÓD. ${def.c} — ${def.fn}  |  ${loc}`],[`Incluye: ${def.inc}`]];
+  if(def.k==="s1"&&T.s1[rk]){rows.push(["Escala","Tarifa/tn","Mínimo"]);T.s1[rk].forEach(s=>rows.push(s.tk?[s.la,"Viaje completo",fmtU(applyF(s.flat))]:[s.la,fmtU(applyF(s.r))+"/tn",s.min?fmt(applyF(s.min)):"—"]));}
+  else if(def.k==="s2"&&T.s2[rk]){const rd=T.s2[rk],radii=Object.keys(rd).map(Number).sort((a,b)=>a-b);rows.push(["Escala",...radii.map(r=>`${r} km`)]);rd[radii[0]].forEach((s,i)=>rows.push([s.la,...radii.map(r=>rd[r]?cellVal(rd[r][i].r,rd[r][i].min):"—")]));}
+  else if(def.k==="s3"&&T.s3[rk]){rows.push(["Escala","Tarifa/tn","Adicional x dom."]);T.s3[rk].forEach(s=>rows.push(s.tk?[s.la,"Viaje completo",fmtU(applyF(s.flat))]:[s.la,fmtU(applyF(s.r))+"/tn",fmt(applyF(s.ad))]));}
+  else if(def.k==="s5"){const rk2=p.dest==="Mendoza"?"MDZ-MDZ":rk;if(T.s5[rk2]){rows.push(["Escala","Tarifa/tn"]);T.s5[rk2].forEach(s=>rows.push(s.tk?[s.la,fmtU(applyF(s.flat))+" (viaje completo)"]:[s.la,fmtU(applyF(s.r))+"/tn"]));}}
+  else if(def.k==="s6"&&T.s6[rk]){rows.push(["Escala","Tarifa/tn","Adicional x dom."]);T.s6[rk].forEach(s=>rows.push(s.tk?[s.la,"Viaje completo",fmtU(applyF(s.flat))]:[s.la,fmtU(applyF(s.r))+"/tn",fmt(applyF(s.ad))]));}
+  else if(def.k==="s11"&&cc&&T.s11[cc]){const rd=T.s11[cc],radii=Object.keys(rd).map(Number).sort((a,b)=>a-b);rows.push(["Escala",...radii.map(r=>`${r} km`)]);rd[radii[0]].forEach((s,i)=>rows.push([s.la,...radii.map(r=>rd[r]?cellVal(rd[r][i].r,rd[r][i].min):"—")]));}
+  else if(def.k==="s17"){rows.push(["Ciudad","Escala","Tarifa/tn","Mínimo"]);CITIES.forEach(c=>{const sc=T.s17[CC[c]];sc.forEach((s,i)=>rows.push([i===0?c:"",s.la,fmtU(applyF(s.r))+"/tn",s.min?fmt(applyF(s.min)):"—"]));});}
+  else if(def.k==="s32"){rows.push(["Concepto","Tarifa"]);rows.push(["Devolución de pallet vacío",fmtU(applyF(T.s32))+"/pallet"]);}
+  else if(def.k==="s85"){rows.push(["Ciudad","Tarifa/pos./mes"]);CITIES.forEach(c=>rows.push([c,fmtU(applyF(T.s85[CC[c]]))]));rows.push(["","Excedente: factura por promedio mensual"]);}
+  else if(["b56","b28","b18"].includes(def.k)){const sz=def.bs;rows.push(["Ciudad","Almacenaje","Picking ("+sz+" cjs.)","Total/pos./mes"]);CITIES.forEach(c=>{const cc2=CC[c],comb=applyF(T.bald[sz][cc2]+T.pick[cc2]*sz);rows.push([c,fmtU(applyF(T.bald[sz][cc2])),fmtU(applyF(T.pick[cc2]))+" × "+sz+" cjs.",fmtU(comb)]);});}
+  else if(def.k==="s93"){rows.push(["Ciudad","Tarifa/movimiento"]);CITIES.forEach(c=>rows.push([c,fmtU(applyF(T.s93[CC[c]]))]));}
+  return rows;
+}
+function doExcel(){
+  try{
+    const sp=getSp(),sal=getSal();
+    const allRows=[["PROPUESTA COMERCIAL — EXPRESO LUJÁN DE CUYO S.A."],[],
+      ["Empresa:",cl.company||"—","","Contacto:",cl.contact||"—"],
+      ["CUIT:",cl.cuit||"—","","Email:",cl.email||"—"],
+      ["Teléfono:",cl.phone||"—","","Fecha:",cl.date||"—"],
+      ["N° Propuesta:",cl.qn||"—"],[],
+      FACTOR!==1?[`Factor FADEEAC aplicado: ×${FACTOR.toFixed(4)} (${FACTOR_FECHA})`]:[],
+      [sal],
+      ...(intro.p1?[[intro.p1]]:[[],]),
+      ...(intro.p2?[[intro.p2],[]]:[[]]),
+      [intro.trans||""],[],
+    ];
+    lines.forEach(l=>{const def=SVCS.find(s=>s.k===l.k);if(!def)return;allRows.push(...buildXlsRows(def,l.p),[]);});
+    allRows.push(
+      ["SERVICIOS ADICIONALES — Se facturan cuando ocurren"],
+      ["Cód. 12 — Preparado urgente","Igual Cód. 11 + 25% adicional + unidad exclusiva"],
+      ["Cód. 13 — Segunda entrega","Igual Cód. 11 + 25%. Notificación previa al cliente"],[],
+      [intro.closing||""],[],[intro.greet||"Atte.,"],
+      ...(sp?[[sp.name],[sp.title],[sp.email],["Cel: "+sp.phone],[]]:[["Área Comercial — Expreso Luján"],[]]),
+      ["CONDICIONES GENERALES (resumen)"],
+      ["Los valores NO incluyen IVA (21%) ni seguro (1% valor declarado)"],
+      ["Facturación quincenal distribución / mensual almacenaje. Pago: 15 días fecha de factura"],
+      ["Mora: Tasa Cartera General BNA. Actualización: índice FADEEAC mensual"],
+      ["Propuesta válida 30 días. Jurisdicción: Tribunales de Mendoza, República Argentina"]
+    );
+    const ws=XLSX.utils.aoa_to_sheet(allRows);
+    ws["!cols"]=[{wch:42},{wch:30},{wch:22},{wch:16},{wch:30}];
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,"Propuesta");
+    XLSX.writeFile(wb,`Propuesta_${cl.qn||"EL"}.xlsx`);
+  }catch(e){alert("Error al exportar Excel: "+e.message);}
+}
+
+/* ── INIT ── */
+async function init(){
+  render();
+  await loadFactor();
+  if(FACTOR!==1) renderTab();
+}
+init();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</body>
+</html>
